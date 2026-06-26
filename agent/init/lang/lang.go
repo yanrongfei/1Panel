@@ -127,7 +127,13 @@ func downloadLangFromRemote(fileOp files.FileOp) {
 }
 func downloadGeoFromRemote(fileOp files.FileOp, targetPath string) {
 	_ = os.MkdirAll(path.Dir(targetPath), os.ModePerm)
-	pathItem := fmt.Sprintf("%s/geo/GeoIP.mmdb", global.ResourceURL())
+	// ResourceURL() returns ".../resource/v2" but the actual GeoIP.mmdb lives at
+	// ".../resource/geo/GeoIP.mmdb" (the v2 segment is a 1Panel-internal path
+	// that is not present on the upstream CDN). Strip the trailing /v2 to
+	// produce a working URL. (fix v2.0.0)
+	base := strings.TrimSuffix(global.ResourceURL(), "/v2")
+	base = strings.TrimSuffix(base, "/v2/")
+	pathItem := fmt.Sprintf("%s/geo/GeoIP.mmdb", base)
 	if err := fileOp.DownloadFile(pathItem, targetPath); err != nil {
 		global.LOG.Errorf("download geo ip failed, err: %v", err)
 		return
